@@ -54,6 +54,36 @@ dev_dependencies:
   # package. See that file for information about deactivating specific lint
   # rules and activating additional ones.
   flutter_lints: ^5.0.0
+  flutter_launcher_icons: ^0.14.4
+  flutter_native_splash: ^2.4.6
+
+flutter_launcher_icons:
+  android: true
+  ios: true
+  web:
+    generate: true
+  macos:
+    generate: true
+  windows:
+    generate: true
+  image_path: assets/brand/logo.png
+  adaptive_icon_background: "#011047"
+  adaptive_icon_foreground: assets/brand/logo.png
+  background_color_ios: "#011047"
+
+flutter_native_splash:
+  color: "#011047"
+  image: assets/brand/logo.png
+  color_dark: "#011047"
+  image_dark: assets/brand/logo.png
+  android_12:
+    color: "#011047"
+    image: assets/brand/logo.png
+    color_dark: "#011047"
+    image_dark: assets/brand/logo.png
+  android: true
+  ios: true
+  web: true
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
@@ -68,6 +98,7 @@ flutter:
 
   assets:
     - .env
+    - assets/brand/
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images
