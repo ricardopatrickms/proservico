@@ -2,6 +2,7 @@
 
 namespace App\Services\Asaas;
 
+use App\Events\ServiceRealtimeUpdated;
 use App\Models\ServicePayment;
 use App\Models\ServiceProposal;
 use App\Models\ServiceRequest;
@@ -163,6 +164,7 @@ class ServicePaymentService
                 'professional_id' => $proposal->professional_id,
                 'status' => 'in_progress',
             ])->save();
+            ServiceRealtimeUpdated::dispatch($serviceRequest->fresh(), 'payment');
         }
 
         return $record;
@@ -332,13 +334,15 @@ class ServicePaymentService
             return $payment->fresh();
         }
 
-        DB::transaction(function () use ($payment, $asaasStatus) {
+        $becamePaid = false;
+        DB::transaction(function () use ($payment, $asaasStatus, &$becamePaid) {
             $locked = ServicePayment::query()->lockForUpdate()->find($payment->id);
             if (! $locked || $locked->isPaid()) {
                 return;
             }
 
             $locked->markPaid($asaasStatus);
+            $becamePaid = true;
 
             $serviceRequest = ServiceRequest::query()->lockForUpdate()->find($locked->service_request_id);
             if ($serviceRequest) {
@@ -348,6 +352,13 @@ class ServicePaymentService
                 ])->save();
             }
         });
+
+        if ($becamePaid) {
+            $freshRequest = ServiceRequest::query()->find($payment->service_request_id);
+            if ($freshRequest) {
+                ServiceRealtimeUpdated::dispatch($freshRequest, 'payment');
+            }
+        }
 
         return $payment->fresh();
     }
@@ -384,13 +395,17 @@ class ServicePaymentService
             return;
         }
 
-        DB::transaction(function () use ($payment, $asaasStatus) {
+        $becamePaid = false;
+        $serviceRequestId = null;
+        DB::transaction(function () use ($payment, $asaasStatus, &$becamePaid, &$serviceRequestId) {
             $payment = ServicePayment::query()->lockForUpdate()->find($payment->id);
             if (! $payment || $payment->isPaid()) {
                 return;
             }
 
             $payment->markPaid(is_string($asaasStatus) ? $asaasStatus : null);
+            $becamePaid = true;
+            $serviceRequestId = $payment->service_request_id;
 
             $serviceRequest = ServiceRequest::query()->lockForUpdate()->find($payment->service_request_id);
             if (! $serviceRequest) {
@@ -402,6 +417,13 @@ class ServicePaymentService
                 'status' => 'in_progress',
             ])->save();
         });
+
+        if ($becamePaid && $serviceRequestId) {
+            $freshRequest = ServiceRequest::query()->find($serviceRequestId);
+            if ($freshRequest) {
+                ServiceRealtimeUpdated::dispatch($freshRequest, 'payment');
+            }
+        }
     }
 
     /**

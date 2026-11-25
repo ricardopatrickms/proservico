@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
+import '../../mixins/realtime_reload_mixin.dart';
 import '../../models/service_request.dart';
 import '../../services/api_exception.dart';
+import '../../services/realtime_service.dart';
 import '../../services/service_request_service.dart';
 import '../../theme/app_theme.dart';
 import '../client/service_detail_screen.dart';
@@ -14,7 +16,8 @@ class ProfessionalHistoryScreen extends StatefulWidget {
   State<ProfessionalHistoryScreen> createState() => _ProfessionalHistoryScreenState();
 }
 
-class _ProfessionalHistoryScreenState extends State<ProfessionalHistoryScreen> {
+class _ProfessionalHistoryScreenState extends State<ProfessionalHistoryScreen>
+    with RealtimeReloadMixin {
   final _service = ServiceRequestService.instance;
   final _searchController = TextEditingController();
 
@@ -37,16 +40,22 @@ class _ProfessionalHistoryScreenState extends State<ProfessionalHistoryScreen> {
   }
 
   @override
+  Future<void> onRealtimeReload(ServiceRealtimeEvent event) =>
+      _load(showSpinner: false);
+
+  @override
   void dispose() {
     _searchController.dispose();
     super.dispose();
   }
 
-  Future<void> _load() async {
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
+  Future<void> _load({bool showSpinner = true}) async {
+    if (showSpinner) {
+      setState(() {
+        _loading = true;
+        _error = null;
+      });
+    }
     try {
       final all = await _service.list();
       if (!mounted) return;
@@ -61,15 +70,18 @@ class _ProfessionalHistoryScreenState extends State<ProfessionalHistoryScreen> {
             )
             .toList();
         _loading = false;
+        _error = null;
       });
     } on ApiException catch (e) {
       if (!mounted) return;
+      if (!showSpinner) return;
       setState(() {
         _error = e.displayMessage;
         _loading = false;
       });
     } catch (_) {
       if (!mounted) return;
+      if (!showSpinner) return;
       setState(() {
         _error = 'Não foi possível carregar o histórico.';
         _loading = false;

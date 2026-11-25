@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
+import '../../mixins/realtime_reload_mixin.dart';
 import '../../models/service_request.dart';
 import '../../services/api_exception.dart';
+import '../../services/realtime_service.dart';
 import '../../services/service_request_service.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/helpers.dart';
@@ -18,7 +20,7 @@ class ProfessionalInProgressScreen extends StatefulWidget {
 }
 
 class _ProfessionalInProgressScreenState
-    extends State<ProfessionalInProgressScreen> {
+    extends State<ProfessionalInProgressScreen> with RealtimeReloadMixin {
   final _service = ServiceRequestService.instance;
 
   List<ServiceRequest> _requests = [];
@@ -32,11 +34,17 @@ class _ProfessionalInProgressScreenState
     _load();
   }
 
-  Future<void> _load() async {
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
+  @override
+  Future<void> onRealtimeReload(ServiceRealtimeEvent event) =>
+      _load(showSpinner: false);
+
+  Future<void> _load({bool showSpinner = true}) async {
+    if (showSpinner) {
+      setState(() {
+        _loading = true;
+        _error = null;
+      });
+    }
     try {
       final all = await _service.list();
       if (!mounted) return;
@@ -45,15 +53,18 @@ class _ProfessionalInProgressScreenState
             .where((r) => r.status == ServiceStatus.inProgress)
             .toList();
         _loading = false;
+        _error = null;
       });
     } on ApiException catch (e) {
       if (!mounted) return;
+      if (!showSpinner) return;
       setState(() {
         _error = e.displayMessage;
         _loading = false;
       });
     } catch (_) {
       if (!mounted) return;
+      if (!showSpinner) return;
       setState(() {
         _error = 'Não foi possível carregar os serviços.';
         _loading = false;

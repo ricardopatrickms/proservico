@@ -43,6 +43,7 @@ dependencies:
   geolocator: ^13.0.4
   geocoding: ^3.0.0
   flutter_dotenv: ^6.0.1
+  dart_pusher_channels: ^1.2.3
 
 dev_dependencies:
   flutter_test:

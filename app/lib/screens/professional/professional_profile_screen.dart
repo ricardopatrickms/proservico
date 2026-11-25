@@ -328,6 +328,9 @@ class _ProfessionalProfileScreenState extends State<ProfessionalProfileScreen> {
         });
       }
       if (!mounted) return;
+      // Atualiza serving_cities + reinscreve canais realtime (ex.: Sorocaba).
+      await AuthService.instance.fetchMe();
+      if (!mounted) return;
       showAppSnackBar(context, 'Endereço salvo');
     } on ApiException catch (e) {
       if (!mounted) return;
@@ -345,6 +348,8 @@ class _ProfessionalProfileScreenState extends State<ProfessionalProfileScreen> {
       setState(() {
         _addresses = _addresses.where((a) => a.id != address.id).toList();
       });
+      await AuthService.instance.fetchMe();
+      if (!mounted) return;
       showAppSnackBar(context, 'Endereço removido');
     } on ApiException catch (e) {
       if (!mounted) return;

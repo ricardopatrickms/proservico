@@ -245,8 +245,10 @@ class AuthController extends Controller
     {
         /** @var User $user */
         $user = Auth::guard('api')->user();
+        $user->load(['professionalProfile', 'addresses']);
+        $user->setAttribute('serving_cities', $user->servingCities());
 
-        return response()->json($user->load(['professionalProfile', 'addresses']));
+        return response()->json($user);
     }
 
     public function logout(): JsonResponse
@@ -350,9 +352,12 @@ class AuthController extends Controller
             $user->professionalProfile?->serviceCategories()->sync($categoryIds);
         }
 
+        $fresh = $user->fresh()->load(['professionalProfile', 'addresses']);
+        $fresh->setAttribute('serving_cities', $fresh->servingCities());
+
         return response()->json([
             'message' => 'Perfil atualizado com sucesso',
-            'user' => $user->fresh()->load(['professionalProfile', 'addresses']),
+            'user' => $fresh,
         ]);
     }
 
@@ -425,6 +430,8 @@ class AuthController extends Controller
 
     protected function respondWithToken(string $token, User $user): JsonResponse
     {
+        $user->setAttribute('serving_cities', $user->servingCities());
+
         return response()->json([
             'access_token' => $token,
             'token_type' => 'bearer',

@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../../mixins/realtime_reload_mixin.dart';
 import '../../models/service_request.dart';
 import '../../services/api_exception.dart';
+import '../../services/realtime_service.dart';
 import '../../services/service_request_service.dart';
 import '../../services/session_store.dart';
 import '../../theme/app_theme.dart';
@@ -19,7 +21,7 @@ class ProfessionalDashboardScreen extends StatefulWidget {
 }
 
 class _ProfessionalDashboardScreenState
-    extends State<ProfessionalDashboardScreen> {
+    extends State<ProfessionalDashboardScreen> with RealtimeReloadMixin {
   final _service = ServiceRequestService.instance;
 
   List<ServiceRequest> _requests = [];
@@ -34,26 +36,35 @@ class _ProfessionalDashboardScreenState
     _load();
   }
 
-  Future<void> _load() async {
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
+  @override
+  Future<void> onRealtimeReload(ServiceRealtimeEvent event) =>
+      _load(showSpinner: false);
+
+  Future<void> _load({bool showSpinner = true}) async {
+    if (showSpinner) {
+      setState(() {
+        _loading = true;
+        _error = null;
+      });
+    }
     try {
       final all = await _service.list();
       if (!mounted) return;
       setState(() {
         _requests = all;
         _loading = false;
+        _error = null;
       });
     } on ApiException catch (e) {
       if (!mounted) return;
+      if (!showSpinner) return;
       setState(() {
         _error = e.displayMessage;
         _loading = false;
       });
     } catch (_) {
       if (!mounted) return;
+      if (!showSpinner) return;
       setState(() {
         _error = 'Não foi possível carregar o painel.';
         _loading = false;

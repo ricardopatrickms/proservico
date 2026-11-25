@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../services/api_exception.dart';
 import '../../services/auth_navigation.dart';
 import '../../services/auth_service.dart';
+import '../../services/realtime_service.dart';
 import '../../services/session_store.dart';
 import '../../theme/app_theme.dart';
 import 'login_screen.dart';
@@ -37,16 +38,27 @@ class _BootstrapScreenState extends State<BootstrapScreen> {
       _show(homeForUser(user));
     } on ApiException catch (e) {
       if (e.statusCode == 401 || e.isSessionExpired || e.isAccountInactive) {
+        await RealtimeService.instance.disconnect();
         await SessionStore.instance.clear();
         _show(const LoginScreen());
         return;
       }
 
       final cached = SessionStore.instance.currentUser;
-      _show(cached != null ? homeForUser(cached) : const LoginScreen());
+      if (cached != null) {
+        await RealtimeService.instance.connect();
+        _show(homeForUser(cached));
+      } else {
+        _show(const LoginScreen());
+      }
     } catch (_) {
       final cached = SessionStore.instance.currentUser;
-      _show(cached != null ? homeForUser(cached) : const LoginScreen());
+      if (cached != null) {
+        await RealtimeService.instance.connect();
+        _show(homeForUser(cached));
+      } else {
+        _show(const LoginScreen());
+      }
     }
   }
 

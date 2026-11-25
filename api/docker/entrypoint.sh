@@ -60,4 +60,10 @@ fi
 
 php artisan config:clear --quiet 2>/dev/null || true
 
+# WebSocket (Laravel Reverb) — mesmo container da API em desenvolvimento.
+if [ "${START_REVERB:-true}" = "true" ]; then
+  echo ">> Iniciando Reverb em 0.0.0.0:8080..."
+  php artisan reverb:start --host=0.0.0.0 --port=8080 &
+fi
+
 exec "$@"

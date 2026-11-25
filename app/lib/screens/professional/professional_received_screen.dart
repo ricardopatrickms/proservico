@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../../mixins/realtime_reload_mixin.dart';
 import '../../models/service_request.dart';
 import '../../services/api_exception.dart';
+import '../../services/realtime_service.dart';
 import '../../services/session_store.dart';
 import '../../services/service_request_service.dart';
 import '../../theme/app_theme.dart';
@@ -19,7 +21,7 @@ class ProfessionalReceivedScreen extends StatefulWidget {
 }
 
 class _ProfessionalReceivedScreenState
-    extends State<ProfessionalReceivedScreen> {
+    extends State<ProfessionalReceivedScreen> with RealtimeReloadMixin {
   final _service = ServiceRequestService.instance;
   final _searchController = TextEditingController();
 
@@ -33,6 +35,10 @@ class _ProfessionalReceivedScreenState
     super.initState();
     _load();
   }
+
+  @override
+  Future<void> onRealtimeReload(ServiceRealtimeEvent event) =>
+      _load(showSpinner: false);
 
   @override
   void dispose() {

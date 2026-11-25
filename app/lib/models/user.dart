@@ -13,6 +13,7 @@ class AppUser {
   final bool approved;
   final String? profilePhotoUrl;
   final List<ServiceCategory> serviceCategories;
+  final List<String> servingCities;
 
   const AppUser({
     required this.id,
@@ -25,6 +26,7 @@ class AppUser {
     this.approved = true,
     this.profilePhotoUrl,
     this.serviceCategories = const [],
+    this.servingCities = const [],
   });
 
   factory AppUser.fromJson(Map<String, dynamic> json) {
@@ -43,6 +45,7 @@ class AppUser {
           : json['approved'] == true || json['approved'] == 1,
       profilePhotoUrl: json['profile_photo_url']?.toString(),
       serviceCategories: _parseCategories(profile?['service_categories']),
+      servingCities: _parseCities(json['serving_cities']),
     );
   }
 
@@ -58,7 +61,16 @@ class AppUser {
       approved: json['approved'] == true,
       profilePhotoUrl: json['profile_photo_url']?.toString(),
       serviceCategories: _parseCategories(json['service_categories']),
+      servingCities: _parseCities(json['serving_cities']),
     );
+  }
+
+  static List<String> _parseCities(Object? raw) {
+    if (raw is! List) return const [];
+    return raw
+        .map((e) => e?.toString().trim() ?? '')
+        .where((e) => e.isNotEmpty)
+        .toList();
   }
 
   static List<ServiceCategory> _parseCategories(Object? raw) {
@@ -81,6 +93,7 @@ class AppUser {
         'approved': approved,
         'profile_photo_url': profilePhotoUrl,
         'service_categories': serviceCategories.map((c) => c.toJson()).toList(),
+        'serving_cities': servingCities,
       };
 
   AppUser copyWith({
@@ -92,6 +105,7 @@ class AppUser {
     bool? approved,
     String? profilePhotoUrl,
     List<ServiceCategory>? serviceCategories,
+    List<String>? servingCities,
   }) {
     return AppUser(
       id: id,
@@ -104,6 +118,7 @@ class AppUser {
       approved: approved ?? this.approved,
       profilePhotoUrl: profilePhotoUrl ?? this.profilePhotoUrl,
       serviceCategories: serviceCategories ?? this.serviceCategories,
+      servingCities: servingCities ?? this.servingCities,
     );
   }
 }

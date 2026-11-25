@@ -39,6 +39,20 @@ php artisan serve
 
 API em `http://127.0.0.1:8000/api`.
 
+### Realtime (Laravel Reverb)
+
+Com Docker, o Reverb sobe **junto com a API** (`START_REVERB=true` no entrypoint) na porta **8080**.
+
+Não rode `php artisan reverb:start` no PHP do host (falta `pdo_mysql`); use o container:
+
+```bash
+docker compose up -d api
+# ou, se a API já estiver no ar:
+docker exec -d proservico-api php artisan reverb:start --host=0.0.0.0 --port=8080
+```
+
+O app Flutter conecta via WebSocket em `REVERB_HOST:REVERB_PORT` e autentica em `POST /api/broadcasting/auth`.
+
 ## Autenticação JWT
 
 Envie o token no header:

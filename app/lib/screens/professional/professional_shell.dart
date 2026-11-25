@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../services/auth_service.dart';
+import '../../services/realtime_service.dart';
 import '../../services/session_store.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/app_menu_screen.dart';
@@ -27,11 +28,32 @@ class ProfessionalShell extends StatefulWidget {
   State<ProfessionalShell> createState() => _ProfessionalShellState();
 }
 
-class _ProfessionalShellState extends State<ProfessionalShell> {
+class _ProfessionalShellState extends State<ProfessionalShell>
+    with WidgetsBindingObserver {
   ProfessionalNav _nav = ProfessionalNav.dashboard;
   static const double _sidebarBreakpoint = 900;
 
   bool _showingMenu = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      RealtimeService.instance.connect();
+      RealtimeService.instance.requestResync();
+    }
+  }
 
   String get _userName {
     final name = SessionStore.instance.currentUser?.name.trim() ?? 'Profissional';
@@ -77,14 +99,14 @@ class _ProfessionalShellState extends State<ProfessionalShell> {
     setState(() {
       _showingMenu = false;
       if (i == 0) _nav = ProfessionalNav.dashboard;
-      if (i == 1) _nav = ProfessionalNav.history;
+      if (i == 1) _nav = ProfessionalNav.received;
       if (i == 2) _nav = ProfessionalNav.profile;
     });
   }
 
   int _selectedBottomIndex() {
     return switch (_nav) {
-      ProfessionalNav.history => 1,
+      ProfessionalNav.received => 1,
       ProfessionalNav.profile => 2,
       _ => 0,
     };
@@ -172,9 +194,9 @@ class _ProfessionalShellState extends State<ProfessionalShell> {
                     label: 'Dashboard',
                   ),
                   NavigationDestination(
-                    icon: Icon(Icons.history_outlined),
-                    selectedIcon: Icon(Icons.history),
-                    label: 'Histórico',
+                    icon: Icon(Icons.assignment_outlined),
+                    selectedIcon: Icon(Icons.assignment),
+                    label: 'Serviços recebidos',
                   ),
                   NavigationDestination(
                     icon: Icon(Icons.person_outline),

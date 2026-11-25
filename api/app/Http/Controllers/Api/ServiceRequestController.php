@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Events\ServiceRealtimeUpdated;
 use App\Http\Controllers\Controller;
 use App\Models\ProfessionalPayout;
 use App\Models\ServicePayment;
@@ -126,6 +127,8 @@ class ServiceRequestController extends Controller
             'photo_labels' => array_values($photoLabels),
             'status' => 'pending',
         ]);
+
+        ServiceRealtimeUpdated::dispatch($service, 'created');
 
         return response()->json($service->load(['client', 'professional']), 201);
     }
@@ -267,6 +270,8 @@ class ServiceRequestController extends Controller
             'proposals.activePayment',
         ]);
 
+        ServiceRealtimeUpdated::dispatch($fresh, 'updated');
+
         return response()->json(
             $this->presentFor(Auth::guard('api')->user(), $fresh)
         );
@@ -302,7 +307,10 @@ class ServiceRequestController extends Controller
         $serviceRequest->status = $data['status'];
         $serviceRequest->save();
 
-        return response()->json($serviceRequest->fresh()->load(['client', 'professional']));
+        $fresh = $serviceRequest->fresh()->load(['client', 'professional']);
+        ServiceRealtimeUpdated::dispatch($fresh, 'status');
+
+        return response()->json($fresh);
     }
 
     public function start(ServiceRequest $serviceRequest): JsonResponse
@@ -323,9 +331,10 @@ class ServiceRequestController extends Controller
 
         $serviceRequest->forceFill(['started_at' => now()])->save();
 
-        return response()->json(
-            $serviceRequest->fresh()->load(['client', 'professional', 'proposals.professional:id,name,email,phone'])
-        );
+        $fresh = $serviceRequest->fresh()->load(['client', 'professional', 'proposals.professional:id,name,email,phone']);
+        ServiceRealtimeUpdated::dispatch($fresh, 'status');
+
+        return response()->json($fresh);
     }
 
     public function complete(Request $request, ServiceRequest $serviceRequest): JsonResponse
@@ -406,9 +415,10 @@ class ServiceRequestController extends Controller
 
         $this->createProfessionalPayout($serviceRequest->fresh());
 
-        return response()->json(
-            $serviceRequest->fresh()->load(['client', 'professional', 'proposals.professional:id,name,email,phone'])
-        );
+        $fresh = $serviceRequest->fresh()->load(['client', 'professional', 'proposals.professional:id,name,email,phone']);
+        ServiceRealtimeUpdated::dispatch($fresh, 'status');
+
+        return response()->json($fresh);
     }
 
     /**

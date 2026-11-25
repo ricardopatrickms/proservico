@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../data/client_requests_store.dart';
 import '../../models/service_request.dart';
 import '../../services/auth_service.dart';
+import '../../services/realtime_service.dart';
 import '../../services/session_store.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/app_menu_screen.dart';
@@ -20,7 +21,7 @@ class ClientShell extends StatefulWidget {
   State<ClientShell> createState() => _ClientShellState();
 }
 
-class _ClientShellState extends State<ClientShell> {
+class _ClientShellState extends State<ClientShell> with WidgetsBindingObserver {
   /// Barra inferior: 0 = Dashboard, 1 = Solicitar, 2 = Serviços, 3 = Perfil
   int _bottomTab = 0;
 
@@ -36,6 +37,26 @@ class _ClientShellState extends State<ClientShell> {
 
   static const int _proposalsPageIndex = 3;
   static const int _profilePageIndex = 4;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      RealtimeService.instance.connect();
+      RealtimeService.instance.requestResync();
+    }
+  }
 
   late final Widget _dashboardPage = ClientDashboardScreen(
     onRequestService: () => _goToBottomTab(1),

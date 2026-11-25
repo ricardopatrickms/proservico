@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Events\ServiceRealtimeUpdated;
 use App\Http\Controllers\Controller;
 use App\Models\ServicePayment;
 use App\Models\ServiceProposal;
@@ -71,6 +72,12 @@ class ServiceProposalController extends Controller
 
         $proposal->load('professional:id,name,email,phone');
 
+        ServiceRealtimeUpdated::dispatch(
+            $serviceRequest->fresh(),
+            'proposal',
+            [(int) $user->id],
+        );
+
         return response()->json(
             ProposalPresenter::apply($proposal, $user),
             201
@@ -117,6 +124,12 @@ class ServiceProposalController extends Controller
         if ($data['status'] === 'rejected') {
             $proposal->status = 'rejected';
             $proposal->save();
+
+            ServiceRealtimeUpdated::dispatch(
+                $serviceRequest->fresh(),
+                'proposal',
+                [(int) $proposal->professional_id],
+            );
 
             return response()->json(
                 ProposalPresenter::apply(
@@ -211,6 +224,13 @@ class ServiceProposalController extends Controller
                     : 'Não foi possível gerar o pagamento. Tente novamente.',
             ], 502);
         }
+
+        $freshRequest = $serviceRequest->fresh();
+        ServiceRealtimeUpdated::dispatch(
+            $freshRequest,
+            'proposal',
+            [(int) $proposal->professional_id],
+        );
 
         $presented = ProposalPresenter::apply(
             $proposal->fresh()->load('professional:id,name,email,phone'),

@@ -3,6 +3,7 @@ import 'dart:convert';
 import '../models/user.dart';
 import 'api_client.dart';
 import 'api_exception.dart';
+import 'realtime_service.dart';
 import 'session_store.dart';
 
 class AuthResult {
@@ -121,6 +122,7 @@ class AuthService {
     final user = AppUser.fromJson(data);
     final token = SessionStore.instance.accessToken ?? '';
     await SessionStore.instance.saveSession(token: token, user: user);
+    await RealtimeService.instance.connect(force: true);
     return user;
   }
 
@@ -170,6 +172,7 @@ class AuthService {
     final user = AppUser.fromJson(userJson);
     final token = SessionStore.instance.accessToken ?? '';
     await SessionStore.instance.saveSession(token: token, user: user);
+    await RealtimeService.instance.connect(force: true);
     return user;
   }
 
@@ -216,6 +219,7 @@ class AuthService {
     } catch (_) {
       // Limpa sessão local mesmo se a API falhar.
     }
+    await RealtimeService.instance.disconnect();
     await SessionStore.instance.clear();
   }
 
@@ -233,6 +237,7 @@ class AuthService {
 
     final user = AppUser.fromJson(userJson);
     await SessionStore.instance.saveSession(token: token, user: user);
+    await RealtimeService.instance.connect();
 
     return AuthResult(
       accessToken: token,

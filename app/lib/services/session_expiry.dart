@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../data/client_requests_store.dart';
 import '../screens/auth/login_screen.dart';
+import 'realtime_service.dart';
 import 'session_store.dart';
 
 /// Trata 401/conta inativa em rotas autenticadas: limpa sessão e volta ao início.
@@ -23,6 +24,7 @@ class SessionExpiry {
 
     _handling = true;
     try {
+      await RealtimeService.instance.disconnect();
       await SessionStore.instance.clear();
       ClientRequestsStore.instance.clear();
 

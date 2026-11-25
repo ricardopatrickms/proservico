@@ -1,16 +1,35 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
 
 import '../models/service_request.dart';
 import '../services/api_exception.dart';
+import '../services/realtime_service.dart';
 import '../services/service_request_service.dart';
+import '../services/session_store.dart';
 
 /// Estado compartilhado das solicitações do cliente (Módulo 1).
 class ClientRequestsStore extends ChangeNotifier {
-  ClientRequestsStore._();
+  ClientRequestsStore._() {
+    _realtimeSub = RealtimeService.instance.events.listen((_) {
+      _debounce?.cancel();
+      _debounce = Timer(const Duration(milliseconds: 350), () {
+        unawaited(load(silent: true));
+      });
+    });
+    // Rede de segurança caso o websocket caia sem o app perceber.
+    _safetyRefresh = Timer.periodic(const Duration(seconds: 30), (_) {
+      if (SessionStore.instance.currentUser == null) return;
+      unawaited(load(silent: true));
+    });
+  }
   static final ClientRequestsStore instance = ClientRequestsStore._();
 
   final _service = ServiceRequestService.instance;
+  StreamSubscription<ServiceRealtimeEvent>? _realtimeSub; // ignore: unused_field
+  Timer? _debounce;
+  Timer? _safetyRefresh; // ignore: unused_field
 
   List<ServiceRequest> requests = [];
   bool loading = false;
@@ -41,20 +60,23 @@ class ClientRequestsStore extends ChangeNotifier {
     });
   }
 
-  Future<void> load() {
-    return _inFlight ??= _doLoad().whenComplete(() => _inFlight = null);
+  Future<void> load({bool silent = false}) {
+    return _inFlight ??= _doLoad(silent: silent).whenComplete(() => _inFlight = null);
   }
 
-  Future<void> _doLoad() async {
-    loading = true;
-    error = null;
-    _safeNotify();
+  Future<void> _doLoad({bool silent = false}) async {
+    if (!silent) {
+      loading = true;
+      error = null;
+      _safeNotify();
+    }
     try {
       requests = await _service.list();
+      error = null;
     } on ApiException catch (e) {
-      error = e.displayMessage;
+      if (!silent) error = e.displayMessage;
     } catch (_) {
-      error = 'Não foi possível carregar os serviços.';
+      if (!silent) error = 'Não foi possível carregar os serviços.';
     } finally {
       loading = false;
       _safeNotify();
